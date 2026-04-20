@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="lo">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>T.tao X T'nakha - Official Music</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+
+    <script src="config.js"></script>
+    <script src="music-data.js"></script>
+    <script src="script.js"></script>
+    <style>
+        .loading-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="container">
+            <div class="nav-wrapper">
+                <a href="index.html" class="logo">T.tao X T'nakha</a>
+                <div class="header-right">
+                    <nav>
+                        <ul>
+                            <li><a href="index.html" class="active" data-i18n="nav_home">ໜ້າທຳອິດ</a></li>
+                            <li><a href="music.html" data-i18n="nav_all_music">ເພງທັງໝົດ</a></li>
+                        </ul>
+                    </nav>
+                    <div id="lang-switcher" class="lang-switcher"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero"
+        style="background-image: url('https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=2000');">
+        <div class="hero-overlay"></div>
+        <div class="container">
+            <div class="hero-content">
+                <h2>T.tao X T'nakha<span>OFFICIAL</span></h2>
+                <p data-i18n="music_collection_desc">ລວມທຸກຜົນງານເພງຈາກ T.tao X T'nakha ທີ່ທ່ານມັກ ຮັບຊົມ ແລະ ຮັບຟັງໄດ້ແລ້ວທີ່ນີ້.</p>
+                <div class="player-actions">
+                    <a href="music.html" class="btn-play" data-i18n="home_cta_all_music">ຟັງເພງທັງໝົດ</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+            <h2 class="section-title" data-i18n="home_latest">🎵 ເພງໃໝ່ລ່າສຸດ</h2>
+            <div class="movie-grid" id="featured-grid">
+                <div class="loading-box">
+                    <div class="spinner"></div>
+                    <span data-i18n="loading">ກຳລັງໂຫລດ...</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section section-tight">
+        <div class="container">
+            <h2 class="section-title">🎧 ເພງແນະນຳ</h2>
+            <div class="movie-grid" id="recommended-grid">
+                <div class="loading-box">
+                    <div class="spinner"></div>
+                    <span data-i18n="loading">ກຳລັງໂຫລດ...</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section section-soft">
+        <div class="container">
+            <h2 class="section-title" data-i18n="home_categories">📂 ໝວດໝູ່ເພງ</h2>
+            <div class="category-row">
+                <a href="music.html?cat=normal" class="btn-play" data-i18n="cat_normal">ปกติ</a>
+                <a href="music.html?cat=slow" class="btn-play ghost" data-i18n="cat_slow">ช้า</a>
+                <a href="music.html?cat=fast" class="btn-play ghost" data-i18n="cat_fast">เร็ว</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container home-footer-inner">
+            <p class="recommended-loading" data-i18n="footer_text">&copy; 2025 T.tao X T'nakha. ສ້າງສັນຜົນງານດ້ວຍໃຈ.</p>
+        </div>
+    </footer>
+
+    <script>
+        onMusicDataReady = function (success) {
+            var latestGrid = document.getElementById('featured-grid');
+            var recommendedGrid = document.getElementById('recommended-grid');
+            if (!success) {
+                latestGrid.innerHTML = '<div class="loading-box">' + t('load_failed') + '</div>';
+                recommendedGrid.innerHTML = '<div class="loading-box">' + t('load_failed') + '</div>';
+                return;
+            }
+            var ids = (window.musicOrder && window.musicOrder.length ? window.musicOrder : Object.keys(musicData));
+            var latestKeys = ids.slice(0, 3);
+            var recommendedKeys = ids.slice(3, 9);
+            latestGrid.innerHTML = latestKeys.map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+            recommendedGrid.innerHTML = recommendedKeys.map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+        };
+
+        window.addEventListener('musicDataUpdated', function () {
+            var latestGrid = document.getElementById('featured-grid');
+            var recommendedGrid = document.getElementById('recommended-grid');
+            if (!latestGrid || !recommendedGrid) return;
+            var ids = (window.musicOrder && window.musicOrder.length ? window.musicOrder : Object.keys(musicData));
+            latestGrid.innerHTML = ids.slice(0, 3).map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+            recommendedGrid.innerHTML = ids.slice(3, 9).map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+        });
+
+        window.addEventListener('langChanged', function () {
+            var latestGrid = document.getElementById('featured-grid');
+            var recommendedGrid = document.getElementById('recommended-grid');
+            if (!latestGrid || !recommendedGrid) return;
+            var ids = (window.musicOrder && window.musicOrder.length ? window.musicOrder : Object.keys(musicData));
+            if (!ids.length) {
+                latestGrid.innerHTML = '<div class="loading-box">' + t('loading') + '</div>';
+                recommendedGrid.innerHTML = '<div class="loading-box">' + t('loading') + '</div>';
+                return;
+            }
+            latestGrid.innerHTML = ids.slice(0, 3).map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+            recommendedGrid.innerHTML = ids.slice(3, 9).map(function (id) {
+                return createMusicCard(id, musicData[id]);
+            }).join('');
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="lo">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ເພງທັງໝົດ - T.tao X T'nakha</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+    <script src="music-data.js"></script>
+    <script src="script.js"></script>
+    <style>
+        .loading-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .error-box {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <div class="nav-wrapper">
+                <a href="index.html" class="logo">T.tao X T'nakha</a>
+                <div class="header-right">
+                    <nav>
+                        <ul>
+                            <li><a href="index.html" data-i18n="nav_home">ໜ້າທຳອິດ</a></li>
+                            <li><a href="music.html" class="active" data-i18n="nav_all_music">ເພງທັງໝົດ</a></li>
+                        </ul>
+                    </nav>
+                    <div id="lang-switcher" class="lang-switcher"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero hero-short"
+        style="background-image: url('https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=2000');">
+        <div class="hero-overlay"></div>
+        <div class="container">
+            <div class="hero-content">
+                <h2>MUSIC<span>COLLECTION</span></h2>
+                <p data-i18n="music_collection_desc">ຄົ້ນຫາ ແລະ ຮັບຟັງເພງທັງໝົດຈາກ T.tao X T'nakha.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+            <div class="search-wrap">
+                <input type="text" id="musicSearch" class="search-bar" placeholder="🔍 ຄົ້ນຫາຊື່ເພງ..."
+                    data-i18n-placeholder="search_music_placeholder" oninput="filterMusic()">
+            </div>
+
+            <div class="filter-row">
+                <button class="btn-play filter-btn active-btn" onclick="filterCategory('all', this)"
+                    style="background: var(--primary); color: #000;" data-i18n="cat_all">ทั้งหมด</button>
+                <button class="btn-play filter-btn" onclick="filterCategory('normal', this)"
+                    style="background: var(--glass); color: #fff; border: 1px solid var(--glass-border);" data-i18n="cat_normal">ปกติ</button>
+                <button class="btn-play filter-btn" onclick="filterCategory('slow', this)"
+                    style="background: var(--glass); color: #fff; border: 1px solid var(--glass-border);" data-i18n="cat_slow">ช้า</button>
+                <button class="btn-play filter-btn" onclick="filterCategory('fast', this)"
+                    style="background: var(--glass); color: #fff; border: 1px solid var(--glass-border);" data-i18n="cat_fast">เร็ว</button>
+            </div>
+
+            <div class="movie-grid list-view" id="all-music-grid">
+                <div class="loading-box">
+                    <div class="spinner"></div>
+                    <span data-i18n="loading_music">ກຳລັງໂຫລດເພງຈາກ YouTube...</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <button id="back-to-top" onclick="scrollToTop()">⬆</button>
+
+    <footer>
+        <div class="container page-footer-inner">
+            <p class="recommended-loading" data-i18n="footer_text">&copy; 2025 T.tao X T'nakha. ສ້າງສັນຜົນງານດ້ວຍໃຈ.</p>
+        </div>
+    </footer>
+
+    <script>
+        var currentCat = 'all';
+
+        onMusicDataReady = function (success) {
+            if (!success) {
+                document.getElementById('all-music-grid').innerHTML =
+                    '<div class="error-box">' + t('load_failed_retry') + '</div>';
+                return;
+            }
+            var urlParams = new URLSearchParams(window.location.search);
+            currentCat = urlParams.get('cat') || 'all';
+            renderMusic(currentCat);
+        };
+
+        window.addEventListener('musicDataUpdated', function () {
+            renderMusic(currentCat);
+        });
+
+        function renderMusic(cat) {
+            currentCat = cat;
+            var grid = document.getElementById('all-music-grid');
+            if (!grid) return;
+
+            var html = '';
+            var count = 0;
+            var ids = (window.musicOrder && window.musicOrder.length) ? window.musicOrder : Object.keys(musicData);
+            ids.forEach(function (id) {
+                var music = musicData[id];
+                if (!music) return;
+                if (cat === 'all' || music.cat === cat) {
+                    html += createMusicCard(id, music);
+                    count++;
+                }
+            });
+
+            if (count === 0) {
+                grid.innerHTML = '<div class="error-box">' + t('no_music_in_category') + '</div>';
+            } else {
+                grid.innerHTML = html;
+            }
+        }
+
+        function filterCategory(cat, btn) {
+            currentCat = cat;
+            renderMusic(cat);
+            document.getElementById('musicSearch').value = '';
+
+            document.querySelectorAll('.filter-btn').forEach(function (b) {
+                b.style.background = 'var(--glass)';
+                b.style.color = '#fff';
+                b.style.border = '1px solid var(--glass-border)';
+            });
+            btn.style.background = 'var(--primary)';
+            btn.style.color = '#000';
+            btn.style.border = 'none';
+
+            var newurl = window.location.protocol + '//' + window.location.host + window.location.pathname + '?cat=' + cat;
+            window.history.pushState({ path: newurl }, '', newurl);
+        }
+
+        function filterMusic() {
+            var input = document.getElementById('musicSearch').value.toLowerCase();
+            var cards = document.querySelectorAll('.movie-card');
+            cards.forEach(function (card) {
+                var title = card.getAttribute('data-title') || '';
+                card.style.display = title.includes(input) ? '' : 'none';
+            });
+        }
+
+        window.addEventListener('langChanged', function () {
+            var search = document.getElementById('musicSearch');
+            if (search) search.setAttribute('placeholder', t('search_music_placeholder'));
+            renderMusic(currentCat);
+        });
+    </script>
+</body>
+
+</html>

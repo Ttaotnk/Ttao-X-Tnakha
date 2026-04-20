@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="lo">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ຮັບຟັງເພງ - T.tao X T'nakha</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+    <script src="music-data.js"></script>
+    <script src="script.js"></script>
+    <style>
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <div class="nav-wrapper">
+                <a href="index.html" class="logo">T.tao X T'nakha</a>
+                <div class="header-right">
+                    <nav>
+                        <ul>
+                            <li><a href="index.html" data-i18n="nav_home">ໜ້າທຳອິດ</a></li>
+                            <li><a href="music.html" data-i18n="nav_all_music">ເພງທັງໝົດ</a></li>
+                        </ul>
+                    </nav>
+                    <div id="lang-switcher" class="lang-switcher"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="player-layout">
+            <div class="player-main">
+                <div class="video-container" id="video-wrapper">
+                    <div class="player-loading">
+                        <div class="spinner"></div>
+                        <span data-i18n="loading">ກຳລັງໂຫລດ...</span>
+                    </div>
+                </div>
+
+                <div class="movie-info-panel">
+                    <span class="card-tag" id="music-badge">—</span>
+                    <h1 id="music-title" class="player-title">ກຳລັງໂຫລດ...</h1>
+                    <div id="music-meta" class="player-meta">—
+                    </div>
+                    <p id="music-desc" class="player-desc"></p>
+
+                    <div class="player-actions">
+                        <a href="music.html" class="btn-play ghost">
+                            <span data-i18n="back">ກັບຄືນ</span>
+                        </a>
+                        <button onclick="shareMusic()" class="btn-play" data-i18n="share_this_song">
+                            🔗 ແຊຣ໌ເພງນີ້
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="player-sidebar">
+                <h3 class="section-title" data-i18n="rec_title">🎵 ເພງແນະນຳອື່ນໆ</h3>
+                <div id="recommended-list" class="recommended-list">
+                    <div class="recommended-loading" data-i18n="loading">ກຳລັງໂຫລດ...</div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container page-footer-inner">
+            <p class="recommended-loading" data-i18n="footer_text">&copy; 2025 T.tao X T'nakha. ສ້າງສັນຜົນງານດ້ວຍໃຈ.</p>
+        </div>
+    </footer>
+
+    <script>
+        var params = new URLSearchParams(window.location.search);
+        var musicId = params.get('m');
+        var videoId = params.get('v');
+        var currentMusic = null;
+
+        // รอ RSS โหลดเสร็จ
+        onMusicDataReady = function (success) {
+            var music = null;
+
+            if (success && musicId && musicData[musicId]) {
+                music = musicData[musicId];
+            } else if (success && videoId) {
+                Object.keys(musicData).some(function (k) {
+                    if (musicData[k] && musicData[k].yt === videoId) {
+                        music = musicData[k];
+                        return true;
+                    }
+                    return false;
+                });
+            }
+
+            if (!music && videoId) {
+                music = {
+                    title: 'YouTube Video',
+                    desc: '',
+                    yt: videoId,
+                    cat: 'normal',
+                    badge: 'Music',
+                    year: ''
+                };
+            }
+
+            if (!music) {
+                window.location.href = 'index.html';
+                return;
+            }
+            currentMusic = music;
+
+            document.title = (music.title || 'Music') + " - T.tao X T'nakha";
+
+            document.getElementById('video-wrapper').innerHTML =
+                '<iframe width="100%" height="100%"' +
+                ' src="https://www.youtube.com/embed/' + music.yt + '?autoplay=1"' +
+                ' title="' + music.title + '"' +
+                ' frameborder="0"' +
+                ' allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"' +
+                ' allowfullscreen></iframe>';
+
+            document.getElementById('music-title').textContent = music.title || 'YouTube Video';
+            document.getElementById('music-desc').textContent = music.desc || music.title;
+            document.getElementById('music-badge').textContent = music.badge || 'Music';
+            document.getElementById('music-meta').textContent =
+                (music.year ? (music.year + ' • ') : '') +
+                (music.cat === 'fast' ? 'เร็ว' : (music.cat === 'slow' ? 'ช้า' : 'ปกติ'));
+
+            renderRecommendations(music.cat, music.yt);
+        };
+
+        function renderRecommendations(currentCat, currentVideoId) {
+            var list = document.getElementById('recommended-list');
+            var html = '';
+            var count = 0;
+
+            var ids = (window.musicOrder && window.musicOrder.length) ? window.musicOrder : Object.keys(musicData);
+            ids.forEach(function (id) {
+                if (count < 5) {
+                    var m = musicData[id];
+                    if (!m || m.yt === currentVideoId) return;
+                    var thumb = m.thumb || ('https://img.youtube.com/vi/' + m.yt + '/mqdefault.jpg');
+                    html +=
+                        '<a href="player.html?v=' + encodeURIComponent(m.yt) + '" class="movie-card recommended-item">' +
+                        '<div class="recommended-thumb">' +
+                        '<img src="' + thumb + '" onerror="this.src=\'https://img.youtube.com/vi/' + m.yt + '/mqdefault.jpg\'">' +
+                        '</div>' +
+                        '<div class="recommended-meta">' +
+                        '<h4>' + m.title + '</h4>' +
+                        '<span>' + m.year + '</span>' +
+                        '</div>' +
+                        '</a>';
+                    count++;
+                }
+            });
+
+            list.innerHTML = html;
+            if (!html) {
+                list.innerHTML = '<div class="recommended-loading">' + t('no_rec') + '</div>';
+            }
+        }
+
+        function shareMusic() {
+            if (navigator.share) {
+                navigator.share({ title: document.title, url: window.location.href }).catch(console.error);
+            } else {
+                navigator.clipboard.writeText(window.location.href)
+                    .then(function () { alert(t('copied_link')); })
+                    .catch(function () { alert('Link: ' + window.location.href); });
+            }
+        }
+
+        window.addEventListener('langChanged', function () {
+            if (!currentMusic) return;
+            document.getElementById('music-meta').textContent =
+                (currentMusic.year ? (currentMusic.year + ' • ') : '') +
+                (currentMusic.cat === 'fast' ? t('cat_fast') : (currentMusic.cat === 'slow' ? t('cat_slow') : t('cat_normal')));
+            renderRecommendations(currentMusic.cat, currentMusic.yt);
+        });
+    </script>
+</body>
+
+</html>
